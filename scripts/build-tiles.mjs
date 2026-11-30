@@ -18,10 +18,9 @@ import { fileURLToPath } from "node:url";
 import { loadBrowserScripts } from "./lib.mjs";
 import { AREAS } from "./areas.mjs";
 
-export const CELL = 0.1;
-export const cellKey = (lat, lng) => `${Math.floor(lat / CELL)}_${Math.floor(lng / CELL)}`;
-
-const W = loadBrowserScripts("docs/js/categories.js");
+// 格子大小、精簡格式的欄位都定義在 docs/js/place-format.js（App 讀取時用同一份）
+const W = loadBrowserScripts("docs/js/categories.js", "docs/js/place-format.js");
+const PF = W.PlaceFormat;
 
 /** 一筆 OSM 資料 → App 用的精簡格式；不屬於任何類別回傳 null */
 export function toPlace(layerId, el) {
@@ -29,16 +28,13 @@ export function toPlace(layerId, el) {
   const cat = W.classifyTags(layerId, t);
   if (!cat) return null;
   const addr = [t["addr:city"], t["addr:district"], t["addr:street"], t["addr:housenumber"]].filter(Boolean).join("") || t["addr:full"] || "";
-  const p = {
-    i: (el.type === "way" ? "w" : el.type === "relation" ? "r" : "n") + el.id,
-    a: el.lat, o: el.lon, c: cat,
-    n: t["name:zh"] || t.name || t.brand || t.operator || "",
-    h: t.opening_hours, d: addr || undefined,
-    p: t.phone || t["contact:phone"], w: t.website || t["contact:website"],
-    f: t.fee, s: t.description,
-  };
-  for (const k of Object.keys(p)) if (p[k] === undefined || p[k] === "") delete p[k];
-  return p;
+  return PF.encode({
+    ref: PF.osmRef(el.type, el.id), lat: el.lat, lng: el.lon, category: cat,
+    name: t["name:zh"] || t.name || t.brand || t.operator || "",
+    opening: t.opening_hours, address: addr,
+    phone: t.phone || t["contact:phone"], website: t.website || t["contact:website"],
+    fee: t.fee, description: t.description,
+  });
 }
 
 /** 把元素陣列（或非同步產生器）分好類、切好格子；gov 是 importGov() 的結果（可省略） */
@@ -52,7 +48,7 @@ export async function buildTiles(elements, osmTimestamp = null, gov = null) {
   }
   for await (const [layerId, p] of all()) {
     if (!p) continue;
-    const key = cellKey(p.a, p.o);
+    const key = PF.cellKey(p.a, p.o);
     if (!cells[layerId].has(key)) cells[layerId].set(key, []);
     cells[layerId].get(key).push(p);
     totals[layerId][p.c] = (totals[layerId][p.c] || 0) + 1;
@@ -61,7 +57,7 @@ export async function buildTiles(elements, osmTimestamp = null, gov = null) {
     }
   }
   const files = new Map();
-  const index = { version: 1, cell: CELL, generatedAt: new Date().toISOString(), osmTimestamp, totals, cells: {} };
+  const index = { version: 1, cell: PF.CELL, generatedAt: new Date().toISOString(), osmTimestamp, totals, cells: {} };
   // 政府資料的出處：App 詳細資料與「關於」頁要標示（政府資料開放授權條款，CONSTRAINTS.md C14）
   if (gov) {
     index.gov = { generatedAt: gov.generatedAt, sources: {} };

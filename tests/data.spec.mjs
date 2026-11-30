@@ -7,7 +7,10 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildTiles, cellKey } from "../scripts/build-tiles.mjs";
+import { buildTiles } from "../scripts/build-tiles.mjs";
+import { loadBrowserScripts } from "../scripts/lib.mjs";
+
+const { cellKey } = loadBrowserScripts("docs/js/place-format.js").PlaceFormat;
 
 test.describe("資料管線", () => {
   test.skip(({ isMobile }) => isMobile, "和畫面尺寸無關，只跑一次");
@@ -70,5 +73,32 @@ test.describe("資料管線", () => {
     const shelter = free.find((r) => r.i === "w4");
     expect(shelter.a).toBeCloseTo(25.049, 3); // 面取中心點
     expect(fs.readFileSync(path.join(dir, "out/LICENSE.txt"), "utf8")).toContain("ODbL");
+  });
+
+  // 精簡格式只定義在 docs/js/place-format.js：建置程式寫、App 讀，兩邊用同一份，欄位不會對不上
+  test("地點格式：每個欄位寫進去讀得回來；空白欄位不寫；格子和日期的計算", () => {
+    const PF = loadBrowserScripts("docs/js/place-format.js").PlaceFormat;
+    const gov = {
+      ref: PF.govRef("1-2"), lat: 25.01, lng: 121.5, category: "food", name: "食物銀行", opening: "週一", address: "某路1號",
+      phone: "02", website: "https://x", conditions: "低收入戶", sources: ["p1"], verified: "2026-11-01",
+    };
+    const index = { gov: { sources: { p1: { name: "某協會", kind: "partner" } } } };
+    const g = PF.decode("free", PF.encode(gov), index);
+    expect(g).toMatchObject({ id: "gov:1-2", source: "partner", partner: "某協會", category: "food", name: "食物銀行", lat: 25.01, lng: 121.5,
+      opening: "週一", address: "某路1號", phone: "02", website: "https://x", conditions: "低收入戶", lastVerified: "2026-11-01" });
+    const osm = { ref: PF.osmRef("way", 7), lat: 25, lng: 121, category: "water", name: "", fee: "no", description: "d", phone: undefined };
+    const r = PF.encode(osm);
+    expect(Object.keys(r).sort()).toEqual(["a", "c", "f", "i", "o", "s"]); // 空白名稱、沒有的電話不寫
+    expect(PF.decode("free", r, null)).toMatchObject({ id: "osm:way/7", source: "osm", osmUrl: "https://www.openstreetmap.org/way/7", fee: "no", description: "d", name: "" });
+    // 每個長欄位都有自己的字母，不會兩個欄位擠在同一個字母
+    expect(new Set(Object.values(PF.KEYS)).size).toBe(Object.keys(PF.KEYS).length);
+    expect(PF.cellsIn(25.05, 121.45, 25.15, 121.55)).toContain(PF.cellKey(25.1, 121.5));
+    expect(PF.cellsIn(25.05, 121.45, 25.15, 121.55)).toHaveLength(4);
+    const day = 86400000, now = Date.parse("2026-11-30T12:00:00Z");
+    expect(PF.ageDays("2026-11-30", now)).toBe(0);
+    expect(PF.ageDays("", now)).toBeNull();
+    expect(PF.ageDays("看不懂", now)).toBeNull();
+    expect(PF.isStale(PF.ageDays(new Date(now - (PF.STALE_DAYS + 1) * day).toISOString(), now))).toBe(true);
+    expect(PF.isStale(PF.ageDays(new Date(now - PF.STALE_DAYS * day).toISOString(), now))).toBe(false);
   });
 });

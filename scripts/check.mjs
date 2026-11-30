@@ -19,7 +19,8 @@ for (const f of fs.readdirSync(p("docs/js")).filter((n) => n.endsWith(".js"))) {
 
 // 2. 圖示：程式裡用到的名稱都要存在，否則會顯示空白而不會報錯 [B5 類]
 section("圖示名稱");
-const w = loadBrowserScripts("docs/js/icons.js", "docs/js/categories.js");
+const w = loadBrowserScripts("docs/js/icons.js", "docs/js/categories.js", "docs/js/place-format.js");
+const PF = w.PlaceFormat;
 // 圖示不存在時 icon() 會回傳空的 <svg></svg>，所以看裡面有沒有內容
 const probe = (name) => /<svg[^>]*>\s*<\w/.test(w.icon(name));
 const used = new Set();
@@ -60,7 +61,7 @@ places.forEach((x, i) => {
 });
 if (places.length) ok(`places.json ${places.length} 筆已檢查`);
 const chains = JSON.parse(read("docs/data/chain-discounts.json"));
-const age = Math.floor((Date.now() - new Date(chains.lastChecked)) / 86400000);
+const age = PF.ageDays(chains.lastChecked);
 age > 120 ? warn(`超商惜食時段已經 ${age} 天沒確認，請重新查證後更新 lastChecked`) : ok(`超商惜食時段 ${age} 天前確認`);
 
 // 政府資料：資料集編號不重複、每個都有測試檔；人工座標要在台灣範圍內（填錯經緯度順序也會擋下）
@@ -90,7 +91,7 @@ badRows.length ? fail(`sources/coords.csv 有 ${badRows.length} 筆地址空白�
     : fail(`首頁網頁字型共 ${Math.round(total / 1024)} KB，超過 ${FONT_BUDGET / 1024} KB：中文請用手機內建字型（CLAUDE.md B9）`);
 }
 
-// 合作團體資料（sources/partners.csv）：公開倉庫，不能有不公開的地址或備註；每列都要能上地圖；超過 60 天沒確認要提醒
+// 合作團體資料（sources/partners.csv）：公開倉庫，不能有不公開的地址或備註；每列都要能上地圖；太久沒確認要提醒（天數見 place-format.js）
 section("合作團體資料");
 {
   const { readPartners, mapPartnerRow, leaks } = await import("./partners.mjs");
@@ -102,13 +103,12 @@ section("合作團體資料");
     leaks(parsed).forEach((x) => fail(`sources/partners.csv：${x}`));
     const bad = parsed.rows.map((r) => [r, mapPartnerRow(r)]).filter(([, m]) => !m.ok && m.why !== "地址不公開");
     bad.forEach(([r, m]) => fail(`sources/partners.csv「${r["地點名稱"] || "沒有名稱"}」：${m.why}`));
-    const today = Date.now();
     const stale = {};
     for (const r of parsed.rows) {
       const m = mapPartnerRow(r);
-      if (m.ok && (today - Date.parse(m.place.verified)) / 86400000 > 60) stale[m.place.org] = (stale[m.place.org] || 0) + 1;
+      if (m.ok && PF.isStale(PF.ageDays(m.place.verified))) stale[m.place.org] = (stale[m.place.org] || 0) + 1;
     }
-    Object.entries(stale).forEach(([org, n]) => warn(`${org} 有 ${n} 筆超過 60 天沒確認：請聯絡團體確認後更新確認日期`));
+    Object.entries(stale).forEach(([org, n]) => warn(`${org} 有 ${n} 筆超過 ${PF.STALE_DAYS} 天沒確認：請聯絡團體確認後更新確認日期`));
     if (!bad.length && !parsed.problems.length) ok(`sources/partners.csv ${parsed.rows.length} 筆已檢查`);
   }
 }
@@ -120,6 +120,24 @@ section("狀態機");
   const list = problems();
   list.length ? list.forEach(fail) : ok(`${Object.keys(loadBrowserScripts("docs/js/machines.js").MACHINES).length} 個狀態機：目標狀態都存在、都走得到、app.js 送的事件都有人處理`);
   docIsCurrent() ? ok("STATE_MACHINES.md 是最新的") : fail("STATE_MACHINES.md 不是最新的：執行 node scripts/machines.mjs 更新");
+}
+
+// 地點資料格式只定義在 docs/js/place-format.js：精簡格式、格子、確認日期的天數以前各寫了 3 份（架構紀錄 ADR-0002）
+section("地點格式（place-format.js）");
+{
+  const RULES = [
+    [/\b864e5\b|\b86400000\b/, "自己算天數：請用 PlaceFormat.ageDays()"],
+    [/Math\.floor\([^)]*\/\s*(?:index\.)?cell\b/i, "自己算格子：請用 PlaceFormat.cellKey()／cellsIn()"],
+    [/\ba:\s*[^,]+,\s*o:\s*[^,]+,\s*c:/, "手寫精簡格式：請用 PlaceFormat.encode()"],
+    [/\.i\[0\]\s*===/, "自己解讀精簡格式的編號：請用 PlaceFormat.decode()"],
+  ];
+  const files = [...fs.readdirSync(p("docs/js")).map((f) => "docs/js/" + f), ...fs.readdirSync(p("scripts")).map((f) => "scripts/" + f)]
+    .filter((f) => /\.m?js$/.test(f) && !/place-format\.js$|check\.mjs$/.test(f));
+  const hits = [];
+  for (const f of files) read(f).split("\n").forEach((line, n) => {
+    for (const [re, why] of RULES) if (re.test(line)) hits.push(`${f}:${n + 1} ${why}`);
+  });
+  hits.length ? hits.forEach(fail) : ok(`${files.length} 個檔案都用 place-format.js，沒有另外一份格式或天數計算`);
 }
 
 // 5. CSS 防呆

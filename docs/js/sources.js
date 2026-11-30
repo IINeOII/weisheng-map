@@ -6,6 +6,7 @@
  */
 (function () {
   const CFG = window.APP_CONFIG;
+  const PF = window.PlaceFormat; // 精簡格式怎麼讀、格子怎麼切（和建置程式同一份）
   const memCache = new Map();
 
   function storageGet(key) {
@@ -49,35 +50,6 @@
     return indexPromise;
   }
 
-  /** 畫面範圍會碰到的格子 */
-  function cellsFor(bounds, cell) {
-    const keys = [];
-    for (let y = Math.floor(bounds.getSouth() / cell); y <= Math.floor(bounds.getNorth() / cell); y++)
-      for (let x = Math.floor(bounds.getWest() / cell); x <= Math.floor(bounds.getEast() / cell); x++) keys.push(`${y}_${x}`);
-    return keys;
-  }
-
-  /** 精簡格式 → App 用的地點物件；編號 g 開頭的是政府開放資料或合作團體（出處的 kind 是 partner）提供的 */
-  function expand(layerId, r, index) {
-    if (r.i[0] === "g") {
-      const srcs = (r.g || []).map((id) => index && index.gov && index.gov.sources[id]).filter(Boolean);
-      const partner = srcs.find((s) => s.kind === "partner");
-      return {
-        id: `gov:${r.i.slice(1)}`, source: partner ? "partner" : "gov", sources: srcs, partner: partner ? partner.name : "",
-        layer: layerId, category: r.c, name: r.n || "", lat: r.a, lng: r.o, lastVerified: r.v || "",
-        address: r.d || "", opening: r.h || "", phone: r.p || "", conditions: r.e || "", website: r.w || "", fee: "", description: "",
-      };
-    }
-    const type = { n: "node", w: "way", r: "relation" }[r.i[0]];
-    const id = r.i.slice(1);
-    return {
-      id: `osm:${type}/${id}`, source: "osm", osmUrl: `https://www.openstreetmap.org/${type}/${id}`,
-      layer: layerId, category: r.c, name: r.n || "", lat: r.a, lng: r.o,
-      address: r.d || "", opening: r.h || "", phone: r.p || "", website: r.w || "",
-      fee: r.f || "", description: r.s || "",
-    };
-  }
-
   /**
    * 載入某圖層在畫面範圍內的地點
    * 回傳 { places, stale }；stale 代表目前離線、用的是之前存下的資料
@@ -85,7 +57,7 @@
   async function fetchOsm(layerId, bounds) {
     const { base, index, offline } = await loadIndex();
     const have = index.cells[layerId] || {};
-    const keys = cellsFor(bounds, index.cell).filter((k) => have[k]);
+    const keys = PF.cellsIn(bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast(), index.cell).filter((k) => have[k]);
     if (keys.length > 60) return { places: [], tooWide: true }; // 範圍太大，等使用者放大
     const places = [];
     let stale = !!offline;
@@ -95,7 +67,7 @@
       const saved = storageGet(ck);
       if (saved && Date.now() - saved.t < CFG.cacheTtlMs) { memCache.set(ck, saved.p); places.push(...saved.p); return; }
       try {
-        const list = (await getJson(`${base}/${layerId}/${k}.json`)).map((r) => expand(layerId, r, index));
+        const list = (await getJson(`${base}/${layerId}/${k}.json`)).map((r) => PF.decode(layerId, r, index));
         memCache.set(ck, list);
         storageSet(ck, { t: Date.now(), p: list });
         places.push(...list);

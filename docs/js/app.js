@@ -68,11 +68,6 @@
   }
   const walkMin = (m) => Math.max(1, Math.round(m / 80)); // 步行約每分鐘 80 公尺
   function distHtml(m) { const d = distParts(m); return `${d.n}<small>${d.u}</small>`; }
-  function daysSince(s) {
-    if (!s) return null;
-    const d = new Date(s);
-    return isNaN(d) ? null : Math.floor((Date.now() - d.getTime()) / 86400000);
-  }
   const refPoint = () => state.userPos || map.getCenter();
 
   // 提示訊息。key 代表「誰顯示的」：收起時只收自己那則，不會把別人剛顯示的提示（例如「只顯示食物」）一起收掉
@@ -298,16 +293,17 @@
     if (p.phone) facts.push(["phone", `<a href="tel:${esc(p.phone)}">${esc(p.phone)}</a>`]);
     if (p.description) facts.push(["pencil", esc(p.description)]);
 
+    // 確認日期：自有資料和合作團體用同一個標準，太舊就提醒可能已變動（天數見 place-format.js）
     let fresh = "";
-    const age = daysSince(p.lastVerified);
-    if (p.source === "own" && age != null) {
-      fresh = age > 60 ? `<p class="note stale">${age} 天前確認過，可能已經變動，出發前最好先問一下</p>` : `<p class="note">${age === 0 ? "今天" : age + " 天前"}確認過</p>`;
+    const age = window.PlaceFormat.ageDays(p.lastVerified);
+    const stale = window.PlaceFormat.isStale(age) ? " stale" : "";
+    const checked = age == null ? "" : stale ? `${age} 天前確認過，可能已經變動，出發前最好先問一下` : `${age === 0 ? "今天" : age + " 天前"}確認過`;
+    if (p.source === "own" && checked) {
+      fresh = `<p class="note${stale}">${checked}</p>`;
     } else if (p.source === "osm") {
       fresh = `<p class="note">資料來自 OpenStreetMap 社群</p>`;
     } else if (p.source === "partner") {
-      // 合作團體提供：寫出團體名稱和確認日期；超過 60 天就提醒可能已變動（和自有資料同一個標準）
-      const when = age == null ? "" : age > 60 ? `，${age} 天前確認過，可能已經變動，出發前最好先問一下` : `，${age === 0 ? "今天" : age + " 天前"}確認過`;
-      fresh = `<p class="note${age > 60 ? " stale" : ""}" data-source="partner">由${esc(p.partner)}提供${when}</p>`;
+      fresh = `<p class="note${stale}" data-source="partner">由${esc(p.partner)}提供${checked ? "，" + checked : ""}</p>`;
     } else if (p.source === "gov") {
       const names = (p.sources || []).map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join("、");
       fresh = `<p class="note" data-source="gov">資料來自政府開放資料${names ? `：${names}` : ""}。內容以機關公告為準，出發前最好先打電話確認。</p>`;

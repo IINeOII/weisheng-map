@@ -23,9 +23,11 @@ import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 import { fetchDatasetMeta, download, decode, parseTable, pickCoords, cleanAddress, parseCsv, inTaiwan } from "./gov-lib.mjs";
 import { DATASETS, exclusionReason } from "./gov-datasets.mjs";
-import { root } from "./lib.mjs";
+import { root, loadBrowserScripts } from "./lib.mjs";
 import { AREAS } from "./areas.mjs";
 import { readPartners, mapPartnerRow } from "./partners.mjs";
+
+const PF = loadBrowserScripts("docs/js/place-format.js").PlaceFormat;
 
 /** 地址比對用：統一寫法，去掉縣市以外的樓層等細節 */
 export const addrKey = (a) => cleanAddress(a).replace(/(\d+)之(\d+)號/, "$1-$2號").replace(/(\d+)號之(\d+)$/, "$1-$2號");
@@ -176,28 +178,25 @@ export async function importGov({ offline, cache, lookupFile, manualFile = path.
     const dup = `${r.category}|${k}`;
     if (seen.has(dup)) {
       const p = seen.get(dup);
-      if (r.conditions && !p.e.includes(r.conditions)) p.e += ` ${r.conditions}`;
-      if (!p.g.includes(r.source)) { p.g.push(r.source); sources[r.source].places++; } // 合併進來的也算有用到，出處要標示
-      if (!p.h && r.opening) p.h = r.opening;
-      if (!p.p && r.phone) p.p = r.phone;
-      if (!p.v && r.verified) p.v = r.verified;
+      if (r.conditions && !p.conditions.includes(r.conditions)) p.conditions += ` ${r.conditions}`;
+      if (!p.sources.includes(r.source)) { p.sources.push(r.source); sources[r.source].places++; } // 合併進來的也算有用到，出處要標示
+      if (!p.opening && r.opening) p.opening = r.opening;
+      if (!p.phone && r.phone) p.phone = r.phone;
+      if (!p.verified && r.verified) p.verified = r.verified;
       continue;
     }
     const p = {
-      i: `g${r.source}-${r.row}${r.category === "shelter" ? "s" : ""}`,
-      a: +c[0].toFixed(6), o: +c[1].toFixed(6), c: r.category, n: r.name,
-      d: cleanAddress(r.address), p: r.phone || undefined, h: r.opening || undefined, e: r.conditions || "", g: [r.source],
-      v: r.verified || undefined, w: r.website || undefined, // 合作團體：確認日期、網站
+      ref: PF.govRef(`${r.source}-${r.row}${r.category === "shelter" ? "s" : ""}`),
+      lat: +c[0].toFixed(6), lng: +c[1].toFixed(6), category: r.category, name: r.name,
+      address: cleanAddress(r.address), phone: r.phone, opening: r.opening, conditions: r.conditions || "", sources: [r.source],
+      verified: r.verified, website: r.website, // 合作團體：確認日期、網站
     };
-    for (const key of Object.keys(p)) if (p[key] === undefined || p[key] === "") delete p[key];
-    if (!p.e) p.e = "";
     seen.set(dup, p);
     places.push(p);
     sources[r.source].places++;
   }
-  for (const p of places) if (!p.e) delete p.e;
 
-  return { generatedAt: new Date().toISOString(), sources, places: places.map((p) => ({ layer: "free", p })), unresolved, excluded, how, lookupSize: lookup.size };
+  return { generatedAt: new Date().toISOString(), sources, places: places.map((p) => ({ layer: "free", p: PF.encode(p) })), unresolved, excluded, how, lookupSize: lookup.size };
 }
 
 /** GitHub Actions Summary 用的報告 */
@@ -209,11 +208,9 @@ export function report(result) {
   }
   const partners = Object.values(result.sources).filter((s) => s.kind === "partner");
   if (partners.length) {
-    // 每兩個月請團體確認一次：最近確認日期超過 60 天的標出來
-    const today = new Date().toISOString().slice(0, 10);
-    const age = (d) => (d ? Math.floor((Date.parse(today) - Date.parse(d)) / 86400000) : null);
+    // 每兩個月請團體確認一次：最近確認日期太舊的標出來（天數和 App 地點頁同一個標準）
     lines.push("", "| 合作團體 | 筆數 | 放上地圖 | 最近確認 |", "|---|---:|---:|---|");
-    for (const s of partners) lines.push(`| ${s.name} | ${s.rows} | ${s.places} | ${s.updated || "—"}${age(s.updated) > 60 ? " ⚠️ 超過 60 天，請聯絡團體確認" : ""} |`);
+    for (const s of partners) lines.push(`| ${s.name} | ${s.rows} | ${s.places} | ${s.updated || "—"}${PF.isStale(PF.ageDays(s.updated)) ? ` ⚠️ 超過 ${PF.STALE_DAYS} 天，請聯絡團體確認` : ""} |`);
   }
   lines.push("", `座標來源：${Object.entries(result.how).map(([k, v]) => `${k} ${v}`).join("、") || "無"}（OSM 對照表 ${result.lookupSize} 筆）`);
   if (result.excluded.length) {

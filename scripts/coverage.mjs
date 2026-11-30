@@ -16,7 +16,7 @@ import fs from "node:fs";
 import { loadBrowserScripts, p } from "./lib.mjs";
 import { AREAS, ALIAS } from "./areas.mjs";
 
-const W = loadBrowserScripts("docs/js/config.js", "docs/js/categories.js");
+const W = loadBrowserScripts("docs/js/config.js", "docs/js/categories.js", "docs/js/place-format.js");
 const args = process.argv.slice(2);
 const dirAt = args.indexOf("--dir");
 const localDir = dirAt >= 0 ? args.splice(dirAt, 2)[1] : p("docs/data/osm");
@@ -55,13 +55,11 @@ try {
 async function countBbox([s, w, n, e]) {
   const out = { free: {}, cheap: {} };
   for (const layerId of ["free", "cheap"]) {
-    for (let y = Math.floor(s / index.cell); y <= Math.floor(n / index.cell); y++)
-      for (let x = Math.floor(w / index.cell); x <= Math.floor(e / index.cell); x++) {
-        const k = `${y}_${x}`;
-        if (!index.cells[layerId][k]) continue;
-        for (const r of await load(`${layerId}/${k}.json`))
-          if (r.a >= s && r.a <= n && r.o >= w && r.o <= e) out[layerId][r.c] = (out[layerId][r.c] || 0) + 1;
-      }
+    for (const k of W.PlaceFormat.cellsIn(s, w, n, e, index.cell)) {
+      if (!index.cells[layerId][k]) continue;
+      for (const r of await load(`${layerId}/${k}.json`))
+        if (r.a >= s && r.a <= n && r.o >= w && r.o <= e) out[layerId][r.c] = (out[layerId][r.c] || 0) + 1;
+    }
   }
   return out;
 }
