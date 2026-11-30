@@ -123,13 +123,14 @@ section("狀態機");
 }
 
 // 地點資料格式只定義在 docs/js/place-format.js：精簡格式、格子、確認日期的天數以前各寫了 3 份（架構紀錄 ADR-0002）
-section("地點格式（place-format.js）");
+section("單一來源：地點格式、天數、格子、圖層");
 {
   const RULES = [
     [/\b864e5\b|\b86400000\b/, "自己算天數：請用 PlaceFormat.ageDays()"],
     [/Math\.floor\([^)]*\/\s*(?:index\.)?cell\b/i, "自己算格子：請用 PlaceFormat.cellKey()／cellsIn()"],
     [/\ba:\s*[^,]+,\s*o:\s*[^,]+,\s*c:/, "手寫精簡格式：請用 PlaceFormat.encode()"],
     [/\.i\[0\]\s*===/, "自己解讀精簡格式的編號：請用 PlaceFormat.decode()"],
+    [/\[\s*"free",\s*"cheap"\s*\]|free:\s*(?:new Map\(\)|\{\}),\s*cheap:/, "手寫圖層清單：請用 Object.keys(LAYERS)（圖層只定義在 categories.js）"],
   ];
   const files = [...fs.readdirSync(p("docs/js")).map((f) => "docs/js/" + f), ...fs.readdirSync(p("scripts")).map((f) => "scripts/" + f)]
     .filter((f) => /\.m?js$/.test(f) && !/place-format\.js$|check\.mjs$/.test(f));
@@ -137,7 +138,7 @@ section("地點格式（place-format.js）");
   for (const f of files) read(f).split("\n").forEach((line, n) => {
     for (const [re, why] of RULES) if (re.test(line)) hits.push(`${f}:${n + 1} ${why}`);
   });
-  hits.length ? hits.forEach(fail) : ok(`${files.length} 個檔案都用 place-format.js，沒有另外一份格式或天數計算`);
+  hits.length ? hits.forEach(fail) : ok(`${files.length} 個檔案都用 place-format.js，沒有另外一份格式、天數、格子計算或圖層清單`);
 }
 
 // 5. CSS 防呆

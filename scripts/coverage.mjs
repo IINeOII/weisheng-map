@@ -53,8 +53,8 @@ try {
 
 // 自訂範圍：載入碰到的格子，逐筆計算
 async function countBbox([s, w, n, e]) {
-  const out = { free: {}, cheap: {} };
-  for (const layerId of ["free", "cheap"]) {
+  const out = Object.fromEntries(Object.keys(W.LAYERS).map((id) => [id, {}]));
+  for (const layerId of Object.keys(W.LAYERS)) {
     for (const k of W.PlaceFormat.cellsIn(s, w, n, e, index.cell)) {
       if (!index.cells[layerId][k]) continue;
       for (const r of await load(`${layerId}/${k}.json`))

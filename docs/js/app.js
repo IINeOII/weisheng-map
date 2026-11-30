@@ -15,7 +15,7 @@
   const state = {
     layer: "free",
     active: {},
-    places: { free: new Map(), cheap: new Map() },
+    places: Object.fromEntries(Object.keys(LAYERS).map((id) => [id, new Map()])),
     userPos: null,
     selected: null,
     chains: null,
@@ -41,7 +41,7 @@
   if (window.Native.isApp && !CFG.appTileUrl) console.warn("[維生地圖] 尚未設定 appTileUrl：上架前請改用有金鑰的圖磚服務");
   L.tileLayer(useAppTiles ? CFG.appTileUrl : CFG.tileUrl, { maxZoom: 19, attribution: useAppTiles ? CFG.appTileAttribution : CFG.tileAttribution }).addTo(map);
   const clusterOpts = { showCoverageOnHover: false, maxClusterRadius: 46, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 18 };
-  const groups = { free: L.markerClusterGroup(clusterOpts), cheap: L.markerClusterGroup(clusterOpts) };
+  const groups = Object.fromEntries(Object.keys(LAYERS).map((id) => [id, L.markerClusterGroup(clusterOpts)]));
   const markers = new Map();
   let meMarker = null;
 

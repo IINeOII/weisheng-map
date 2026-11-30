@@ -21,6 +21,8 @@ import { AREAS } from "./areas.mjs";
 // 格子大小、精簡格式的欄位都定義在 docs/js/place-format.js（App 讀取時用同一份）
 const W = loadBrowserScripts("docs/js/categories.js", "docs/js/place-format.js");
 const PF = W.PlaceFormat;
+const LAYER_IDS = Object.keys(W.LAYERS); // 圖層只定義在 categories.js
+const perLayer = (make) => Object.fromEntries(LAYER_IDS.map((id) => [id, make()]));
 
 /** 一筆 OSM 資料 → App 用的精簡格式；不屬於任何類別回傳 null */
 export function toPlace(layerId, el) {
@@ -39,11 +41,11 @@ export function toPlace(layerId, el) {
 
 /** 把元素陣列（或非同步產生器）分好類、切好格子；gov 是 importGov() 的結果（可省略） */
 export async function buildTiles(elements, osmTimestamp = null, gov = null) {
-  const cells = { free: new Map(), cheap: new Map() };
-  const totals = { free: {}, cheap: {} };
-  const areaCounts = Object.fromEntries(Object.keys(AREAS).map((a) => [a, { free: {}, cheap: {} }]));
+  const cells = perLayer(() => new Map());
+  const totals = perLayer(() => ({}));
+  const areaCounts = Object.fromEntries(Object.keys(AREAS).map((a) => [a, perLayer(() => ({}))]));
   async function* all() {
-    for await (const el of elements) for (const layerId of ["free", "cheap"]) yield [layerId, toPlace(layerId, el)];
+    for await (const el of elements) for (const layerId of LAYER_IDS) yield [layerId, toPlace(layerId, el)];
     for (const { layer, p } of gov?.places || []) yield [layer, p];
   }
   for await (const [layerId, p] of all()) {
@@ -63,7 +65,7 @@ export async function buildTiles(elements, osmTimestamp = null, gov = null) {
     index.gov = { generatedAt: gov.generatedAt, sources: {} };
     for (const [id, s] of Object.entries(gov.sources)) if (s.places) index.gov.sources[id] = { name: s.name, url: s.url, updated: s.updated, ...(s.kind ? { kind: s.kind } : {}) };
   }
-  for (const layerId of ["free", "cheap"]) {
+  for (const layerId of LAYER_IDS) {
     index.cells[layerId] = {};
     for (const [key, list] of cells[layerId]) {
       files.set(`${layerId}/${key}.json`, list);
