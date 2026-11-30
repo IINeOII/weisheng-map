@@ -31,6 +31,7 @@
 10. **App 和網頁的差異集中在 `native.js`。** `app.js` 只問 `Native.isApp`、`Native.platform`，不直接碰 `Capacitor`。
 17. **畫面狀態用狀態機，不用散落的字串和布林值。** 有兩個以上狀態、會被多個按鈕改變的（下方面板、資料載入、定位），定義在 `machines.js`，`app.js` 只送事件；`check.mjs` 會擋打錯的事件名稱（S1–S12 見 `STATE_MACHINES.md`）。
 18. **不從零寫不熟的功能。** 先找開源做法、比較 2–5 個方案再選（`SOP.md` SOP-3）。
+19. **改畫面先看 `DESIGN.md`。** 顏色、字級、按鈕大小、動畫的數值和理由都在那裡；可點的東西至少 44×44px，字最小 12px，文字對比 ≥4.5:1，有測試和 check 擋。改之前、改之後各跑一次 `npm run shots` 逐張比較。
 
 ## 測試
 
@@ -52,6 +53,8 @@
 | `node scripts/machines.mjs` | 改了 `machines.js` 後更新 `STATE_MACHINES.md` 的狀態圖 |
 | `node scripts/measure-load.mjs` | 用「慢速 4G＋中低階手機」量已發佈網站的速度；GitHub Actions 也可以手動執行「量測載入速度」 |
 | `node scripts/coverage.mjs 萬華` | 查真實資料量（不需要 npm install，讀已發佈網站的資料）；每次發佈時 GitHub 也會把全部區域的結果寫在 Summary 頁 |
+| `npm run shots` | 用假資料把 9 個畫面狀態（手機、桌機）截圖到 `shots/`；改視覺前後各跑一次比較 |
+| `node scripts/palette.mjs "#色碼"` | 新類別顏色：檢查白色圖示夠不夠清楚，產生當文字用的 `ink` |
 | `npm run check:release` | 上架關卡：沒填的金鑰、信箱、底圖都會擋下 |
 | `npm run release:android`／`release:ios` | 通過所有檢查後才開啟 Android Studio／Xcode |
 
@@ -72,7 +75,7 @@
 | B7 | 贊助店家重複出現、沒有名稱的地點重複顯示類別、給使用者看 JSON、營運進度顯示 0% | 空狀態和邊界狀態沒設計 | 規則 7；測試資料刻意包含這些邊界情況 |
 | B8 | 慢網路上地點標記比底圖還晚出現 | 啟動時先等「超商惜食時段」資料、再延遲 0.45 秒才載地點 | 地點資料一開始就載、優先下載；有測試；`scripts/measure-load.mjs` 量測 |
 | B9 | B8 修完量測沒有變快：中文網頁字型首次載入要下 13 個檔、約 2.8 MB，佔滿頻寬，底圖和地點資料都在排隊 | 只看「完成的請求」算下載量，沒下載完的字型檔被漏掉；改動後沒有在真實網站上量 | 中文改用手機內建字型；`check.mjs` 字型預算 150 KB；有測試；改速度相關的東西要用 `measure-load.mjs` 的請求時間軸驗證 |
-| R1 | 第一版視覺被說難看，整個重做 | 為了快，跳過設計步驟 | 視覺系統寫在 README 和 `app.css` 的變數 |
+| R1 | 第一版視覺被說難看，整個重做 | 為了快，跳過設計步驟 | 視覺系統與理由寫在 `DESIGN.md`；`check.mjs` 比對 `app.css` 並量對比；改視覺前後用 `npm run shots` 截圖比較 |
 | R2 | 贊助、AdSense、OSM 圖磚到 App 階段才發現不能用；Claude 預覽頁載不到地圖 | 外部限制在寫完之後才查 | `CONSTRAINTS.md`；`release-check.mjs`；規則 1 |
 | R3 | `sw.js` 清單改了 3 次、README 改寫 3 次、測試因為 class 改名壞了 2 次、換套件 ID 要重建專案 | 同一件事寫在好幾個地方 | `check.mjs` 交叉比對；`set-app-id.mjs`；規則 4、12 |
 | R4 | 測試寫在暫存資料夾，交付的專案裡沒有任何測試；全部都只用假資料驗證 | 驗證是一次性的，而且不是真實環境 | `tests/` 加 CI；`npm run coverage`；規則 11、15 |

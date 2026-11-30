@@ -19,3 +19,4 @@ playwright-report/
 # 地點資料由 GitHub Actions 每週建置，不放進版本控制
 docs/data/osm/
 build/
+shots/

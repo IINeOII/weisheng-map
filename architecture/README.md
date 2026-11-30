@@ -29,6 +29,7 @@ config → native → icons → categories → place-format → sources → mach
 | 會讓人受傷的名稱（婦女、家暴庇護） | `categories.js` 的 `SENSITIVE_NAME` | OSM 分類、gov-datasets | gov／data 測試 |
 | 精簡格式、格子大小與計算、確認日期多久算舊 | `docs/js/place-format.js` | build-tiles、import-gov、sources、coverage、check、app | check.mjs「單一來源」；格式往返測試（[ADR-0002](adr/0002-place-format.md)） |
 | 能不能放廣告 | `app.js` 的 `adsAllowed()` | 地點清單 | App 模式測試（C3） |
+| 顏色、字級、圓角、按鈕大小、動畫（含理由） | `DESIGN.md`（Google DESIGN.md 格式） | `app.css` 的 `:root` 變數 | check.mjs「設計」：比對數值、量對比、擋太小的字與單邊色條；按鈕大小測試 |
 | App 與網頁的差異 | `docs/js/native.js` | app.js 只問 `Native.isApp`／`platform` | CLAUDE.md 規則 10 |
 | 畫面狀態（面板、載入、定位） | `docs/js/machines.js` | app.js 只送事件 | check.mjs 狀態機檢查；`STATE_MACHINES.md` 自動產生 |
 | 離線快取清單 | `docs/sw.js` 的 SHELL | Service Worker | check.mjs 比對 index.html |

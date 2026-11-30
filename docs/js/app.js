@@ -6,6 +6,8 @@
   const $ = (s, r = document) => r.querySelector(s);
   const ic = window.icon;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // 類別顏色：--c 是標誌底色，--c-ink 是當文字用的顏色（categories.js 的 ink，對比不夠時才有）
+  const catStyle = (c) => `--c:${c.color};--c-ink:${c.ink || c.color}`;
   const hydrateIcons = (root = document) => root.querySelectorAll("[data-icon]").forEach((el) => {
     if (!el.firstElementChild) el.innerHTML = ic(el.dataset.icon, +(el.dataset.size || 22));
   });
@@ -51,7 +53,7 @@
     const c = cat(p);
     return L.divIcon({
       className: "",
-      html: `<div class="sign-pin${p.sponsored ? " sponsored" : ""}${selected ? " selected" : ""}" style="--c:${c.color}"><div class="plate">${ic(c.icon, 18)}</div></div>`,
+      html: `<div class="sign-pin${p.sponsored ? " sponsored" : ""}${selected ? " selected" : ""}" style="${catStyle(c)}"><div class="plate">${ic(c.icon, 18)}</div></div>`,
       iconSize: [34, 40], iconAnchor: [17, 40],
     });
   }
@@ -168,7 +170,7 @@
     for (const c of LAYERS[state.layer].categories) {
       const btn = document.createElement("button");
       btn.className = "chip";
-      btn.style.setProperty("--c", c.color);
+      btn.style.cssText = catStyle(c);
       btn.setAttribute("aria-pressed", state.active[state.layer].has(c.id));
       btn.innerHTML = `<span class="badge-ic">${ic(c.icon, 17)}</span>${esc(c.label)}<span class="n">${counts[c.id] || 0}</span>`;
       btn.onclick = () => {
@@ -214,7 +216,7 @@
     const { p, d } = nearest;
     const c = cat(p);
     el.innerHTML = `
-      <button class="signboard" style="--c:${c.color}" aria-label="查看 ${esc(p.name || c.label)}">
+      <button class="signboard" style="${catStyle(c)}" aria-label="查看 ${esc(p.name || c.label)}">
         <span class="band"></span>
         <span class="what"><span class="kind">${ic(c.icon, 15)}${state.userPos ? "離你最近的" : "畫面中央最近的"}${esc(c.label)}</span>
           <span class="name">${esc(p.name || c.label)}</span></span>
@@ -260,7 +262,7 @@
       const c = cat(p);
       const sub = !p.name ? "沒有標示名稱" : p.item ? `${esc(p.item)}${p.priceTwd != null ? ` <span class="price">$${esc(p.priceTwd)}</span>` : ""}` : esc(p.opening || p.address || c.label);
       const li = document.createElement("li");
-      li.innerHTML = `<button class="row" style="--c:${c.color}">
+      li.innerHTML = `<button class="row" style="${catStyle(c)}">
         <span class="ic${p.sponsored ? " sp" : ""}">${ic(c.icon, 20)}</span>
         <span style="min-width:0"><div class="nm">${esc(p.name || c.label)}${p.sponsored ? '<span class="tag-sp">贊助</span>' : ""}</div><div class="sub">${sub}</div></span>
         <span class="d">${distHtml(d)}</span></button>`;
@@ -321,7 +323,7 @@
 
     const el = $("#detail");
     el.innerHTML = `
-      <div class="d-top" style="--c:${c.color}">
+      <div class="d-top" style="${catStyle(c)}">
         <span class="ic${p.sponsored ? " sp" : ""}">${ic(c.icon, 26)}</span>
         <div><div class="kind">${p.name ? esc(c.label) : "沒有標示名稱"}${p.sponsored ? '<span class="tag-sp">贊助</span>' : ""}</div>
         <h2>${esc(p.name || c.label)}</h2></div>
