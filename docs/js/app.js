@@ -266,7 +266,7 @@
         <span class="d">${distHtml(d)}</span></button>`;
       li.firstElementChild.onclick = () => showDetail(p);
       ol.appendChild(li);
-      if (i === 4 && LAYERS[state.layer].ads) insertAd(ol); // 廣告只會插在平價圖層清單
+      if (i === 4 && adsAllowed()) insertAd(ol);
     });
   }
 
@@ -376,9 +376,10 @@
     }
   }
 
+  // 能不能放廣告只在這裡決定：免費資源圖層永遠沒有（categories.js 的 ads）；
+  // App 內不能直接放 AdSense，需改接 AdMob（CONSTRAINTS.md C3）；沒設定版位也不放
+  const adsAllowed = () => LAYERS[state.layer].ads && !window.Native.isApp && !!(CFG.adsenseClient && CFG.adsenseSlot);
   function insertAd(ol) {
-    if (!CFG.adsenseClient || !CFG.adsenseSlot) return;
-    if (window.Native.isApp) return; // App 內不能直接放 AdSense，需改接 AdMob（見 README）
     ensureAdsScript();
     const li = document.createElement("li");
     li.className = "ad";
@@ -448,7 +449,6 @@
     state.layer = id;
     document.body.dataset.layer = id;
     document.querySelectorAll(".switch button").forEach((b) => b.setAttribute("aria-selected", b.dataset.layer === id));
-    $('meta[name="theme-color"]').content = "#1B2A41";
     map.addLayer(groups[id]);
     if (!fromHash && location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
     track("layer_switch", { layer: id });
@@ -456,10 +456,12 @@
     scheduleLoad();
   }
   document.querySelectorAll(".switch button").forEach((b) => (b.onclick = () => setLayer(b.dataset.layer)));
+  // 網址可以直接打開的對話框（例如分享 …#partner 給店家）；回報、意見回饋要先選點或帶資料，不能從網址開
+  const LINKABLE_MODALS = ["support", "partner", "about"];
   window.addEventListener("hashchange", () => {
     const h = location.hash.slice(1);
     if (LAYERS[h]) setLayer(h, true);
-    else if (["support", "partner", "about"].includes(h)) openModal(h);
+    else if (LINKABLE_MODALS.includes(h)) openModal(h);
   });
   map.on("moveend", () => { scheduleLoad(); renderChips(); renderSheet(); });
 
@@ -731,7 +733,7 @@
     const h = location.hash.slice(1);
     map.addLayer(groups.free);
     if (LAYERS[h] && h !== "free") setLayer(h, true);
-    else { renderMarkers(); loadVisible(); if (["support", "partner", "about"].includes(h)) openModal(h); }
+    else { renderMarkers(); loadVisible(); if (LINKABLE_MODALS.includes(h)) openModal(h); }
     loadOwn();
     window.Native.ready();
   })();

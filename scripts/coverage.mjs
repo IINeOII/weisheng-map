@@ -76,8 +76,8 @@ for (const [name, box, counts] of targets) {
   const rows = [];
   for (const layer of Object.values(W.LAYERS))
     for (const c of layer.categories) {
-      const fromOsm = c.id !== "sponsored" && c.id !== "meal";
-      rows.push({ layer: layer.label, cat: c.label, n: fromOsm ? counts[layer.id][c.id] || 0 : null });
+      // 沒有 match 的類別不在格子檔裡（只來自群眾回報、贊助），顯示「只靠回報」而不是「沒有資料」
+      rows.push({ layer: layer.label, cat: c.label, n: c.match ? counts[layer.id][c.id] || 0 : null });
     }
   console.log(`\n${name}（約 ${area(box)} 平方公里，資料日期 ${when}）\n`);
   console.log("圖層      類別          數量   評估");

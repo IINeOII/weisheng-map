@@ -4,6 +4,7 @@
  *   - 建置資料時（scripts/build-tiles.mjs）用它從台灣全島資料中挑出地點
  *   - 覆蓋率報告也用同一套判斷，所以數字和 App 顯示的一致
  * 同一圖層內依陣列順序判斷，先符合先贏。
+ * 沒有 match 的類別不從公開資料來，只來自自有資料（群眾回報、贊助）；覆蓋率報告會顯示「只靠回報」。
  */
 (function () {
   const has = (t, k, re) => t[k] !== undefined && (re ? re.test(t[k]) : true);
@@ -67,11 +68,11 @@
       categories: [
         {
           id: "sponsored", label: "贊助優惠", icon: "star", color: "#1B2A41",
-          match: () => false, // 只來自後端（店家付費刊登，一律標示「贊助」）
+          // 只來自後端（店家付費刊登，一律標示「贊助」）
         },
         {
           id: "meal", label: "平價餐食", icon: "utensils", color: "#E4572E",
-          match: () => false, // 群眾回報、人工整理
+          // 群眾回報、人工整理
         },
         {
           id: "rescue", label: "惜食折扣", icon: "badge-percent", color: "#2B8A3E",
@@ -92,7 +93,7 @@
     const layer = window.LAYERS[layerId];
     if (layer.exclude && layer.exclude(tags)) return null;
     for (const c of layer.categories) {
-      if (c.match(tags)) return c.id;
+      if (c.match && c.match(tags)) return c.id;
     }
     return null;
   };

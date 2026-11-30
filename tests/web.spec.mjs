@@ -327,3 +327,17 @@ test("合作團體提供的地點：寫出團體與確認日期，超過 60 天�
   await expect(about.getByRole("link", { name: "測試協會" })).toHaveAttribute("href", "https://example.org");
   await expect(about).toContainText("第二測試團體");
 });
+
+test("網址 #partner、#about 直接打開對應的對話框（分享給店家的連結）；#report 不行（要先選點）", async ({ page }) => {
+  await mockNetwork(page);
+  await openApp(page, "#partner");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.locator("#modalTitle")).toHaveText("店家與企業合作");
+  await page.locator("#modalClose").click();
+  await page.evaluate(() => (location.hash = "#about"));
+  await expect(page.locator("#modalTitle")).toHaveText("關於維生地圖");
+  await page.locator("#modalClose").click();
+  await openApp(page, "#report");
+  await expect(page.locator("#peek button").first()).toBeVisible(); // 前提：已經啟動完成
+  await expect(page.getByRole("dialog")).toBeHidden();
+});

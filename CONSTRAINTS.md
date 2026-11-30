@@ -14,7 +14,7 @@
 |---|---|---|---|---|---|
 | C1 | Apple 要求「給開發者小費或贊助」必須用 App 內購買（審核準則 3.1.1） | iOS App 不能放外部贊助連結 | `app.js` 的 `supportView()`，App 模式下不顯示；`tests/native.spec.mjs` 有測試 | Apple 開發者論壇審核回覆 thread/744611 | 2026-11-24 |
 | C2 | Google Play 付款政策：外部捐款只限可驗證的免稅團體 | Android App 不能放外部贊助連結 | 同 C1 | Play Console 政策通知（AnkiDroid 案例） | 2026-11-24 |
-| C3 | 在 App 的 WebView 裡放 AdSense，必須用 Google 的 WebView API for Ads 等指定整合方式 | App 版暫不放廣告 | `app.js` 的 `insertAd()`，App 模式直接返回；有測試 | AdSense 計畫政策（support.google.com/admob/answer/48182） | 2026-11-24 |
+| C3 | 在 App 的 WebView 裡放 AdSense，必須用 Google 的 WebView API for Ads 等指定整合方式 | App 版暫不放廣告 | `app.js` 的 `adsAllowed()`（唯一判斷是否放廣告的地方），App 模式不放；有測試 | AdSense 計畫政策（support.google.com/admob/answer/48182） | 2026-11-24 |
 | C4 | OSM 官方圖磚：App 必須送出能辨識的 User-Agent；發佈 App 大量使用須事先取得許可 | App 必須改用有金鑰的圖磚服務 | `config.js` 的 `appTileUrl`；`release-check.mjs` 沒填就擋下 | operations.osmfoundation.org/policies/tiles | 2026-11-24 |
 | C5 | Google Play 個人帳號（2023/11/13 後建立）要先跑封閉測試：12 人、連續 14 天 | 正式上架至少多 3 週 | 流程面，記錄在 `STORE.md` | Play Console 說明 answer/14151465 | 2026-11-24 |
 | C6 | 《公益勸募條例》：只有公立學校、行政法人、公益社團法人、財團法人能公益勸募 | 個人名義只能寫「贊助開發營運」，不能寫「捐款救助弱勢」 | `supportView()` 的文案；`config.js` 註解 | 法律百科 QA/1160（非法律意見） | 2026-11-13 |
