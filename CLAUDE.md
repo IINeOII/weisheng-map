@@ -12,7 +12,7 @@
 
 ## 工作流程
 
-完整步驟（開工、新增資料集、改程式、驗證、交付）在 **`SOP.md`**；畫面狀態在 **`STATE_MACHINES.md`**。
+完整步驟（開工、新增資料集、改程式、驗證、交付）在 **`SOP.md`**；畫面狀態在 **`STATE_MACHINES.md`**；「每件事在哪裡決定」、架構決定與整理進度在 **`architecture/`**。
 
 ## 動手前
 
@@ -22,7 +22,7 @@
 
 ## 寫程式
 
-4. **單一來源，不手抄清單。** 類別判斷只在 `categories.js` 的 `match()`，資料建置、覆蓋率、App 都用它；套件 ID 用 `scripts/set-app-id.mjs` 改。需要同步的清單（例如 `sw.js` 的 SHELL）一定要有 `check.mjs` 檢查。
+4. **單一來源，不手抄清單。** 類別判斷只在 `categories.js` 的 `match()`，資料建置、覆蓋率、App 都用它；地點格式、格子、「幾天算舊」只在 `place-format.js`；圖層清單用 `Object.keys(LAYERS)`；套件 ID 用 `scripts/set-app-id.mjs` 改。需要同步的清單（例如 `sw.js` 的 SHELL）一定要有 `check.mjs` 檢查。
 5. **量測，不要假設尺寸。** 版面要配合實際元素高度，例如浮動按鈕位置用 ResizeObserver 算出來，不要寫死數字。
 6. **用到瀏覽器內建語意時，確認沒被覆蓋。** 例如 `[hidden]` 被 CSS 的 `display` 蓋掉；表單的 `form.name` 是表單自己的屬性，要用 `form.elements.namedItem("name")`。
 7. **每個畫面都要設計五種狀態：** 有資料、沒資料、沒有名稱或欄位缺漏、沒設定（設定檔是空的）、離線或失敗。給使用者看的文字不能出現 JSON 或程式術語。

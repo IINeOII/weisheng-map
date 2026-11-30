@@ -5,6 +5,12 @@
  *   「多久算舊」：App 地點頁、check.mjs、匯入報告都用 STALE_DAYS、ageDays()
  * 這裡不碰網路、不碰畫面，Node 腳本可以直接載入（scripts/lib.mjs 的 loadBrowserScripts）。
  * 欄位的往返有測試（tests/data.spec.mjs「地點格式」）。
+ *
+ * App 裡的地點物件（畫面只認這個形狀）有三個來源，各自轉成同樣的欄位：
+ *   decode() → source "osm"／"gov"／"partner"；sources.js 的 normalizeOwn() → source "own"（群眾回報、贊助，另有 item、priceTwd、sponsored）
+ * @typedef {{ id: string, source: "osm"|"gov"|"partner"|"own", layer: string, category: string, name: string, lat: number, lng: number,
+ *   address: string, opening: string, phone: string, website: string, conditions?: string, fee?: string, description?: string,
+ *   lastVerified?: string, sources?: object[], partner?: string, osmUrl?: string }} Place
  */
 (function () {
   // 精簡格式用一個字母當欄位名稱：格子檔小一點，慢網路、流量有限的手機比較快

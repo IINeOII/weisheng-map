@@ -341,3 +341,21 @@ test("網址 #partner、#about 直接打開對應的對話框（分享給店家�
   await expect(page.locator("#peek button").first()).toBeVisible(); // 前提：已經啟動完成
   await expect(page.getByRole("dialog")).toBeHidden();
 });
+
+test("三種來源（OSM、政府與合作團體、自有資料）讀進來都是同一個地點形狀，畫面不會因缺欄位顯示 undefined", async ({ page }) => {
+  await mockNetwork(page, { gov: true });
+  await openApp(page);
+  await expect.poll(() => app(page, "[...window.__app.state.places.free.values()].some((p) => p.source === 'own')")).toBe(true);
+  const sources = await app(page, `(() => {
+    const need = { id: "string", source: "string", layer: "string", category: "string", name: "string", lat: "number", lng: "number",
+      address: "string", opening: "string", phone: "string", website: "string" };
+    const seen = {}, bad = [];
+    for (const layer of Object.values(window.__app.state.places)) for (const p of layer.values()) {
+      seen[p.source] = true;
+      for (const [k, t] of Object.entries(need)) if (typeof p[k] !== t) bad.push(p.id + "." + k);
+    }
+    return { seen: Object.keys(seen).sort(), bad };
+  })()`);
+  expect(sources.seen).toEqual(["gov", "osm", "own", "partner"]); // 前提：四種都有載到
+  expect(sources.bad).toEqual([]);
+});
