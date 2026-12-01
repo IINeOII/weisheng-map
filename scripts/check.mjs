@@ -9,6 +9,8 @@ import fs from "node:fs";
 import { read, exists, p, loadBrowserScripts, ok, fail, warn, section, finish } from "./lib.mjs";
 import { parseCsv, pickCoords } from "./gov-lib.mjs";
 import { DATASETS } from "./gov-datasets.mjs";
+import { lint } from "@google/design.md/linter";
+import { ratio } from "./palette.mjs";
 
 // 1. JavaScript 語法
 section("JavaScript 語法");
@@ -145,6 +147,55 @@ section("單一來源：地點格式、天數、格子、圖層");
 section("CSS");
 /\[hidden\]\s*\{\s*display:\s*none\s*!important/.test(read("docs/css/app.css"))
   ? ok("有 [hidden] 防護規則") : fail("app.css 少了 [hidden] { display: none !important; }，隱藏的對話框會擋住整個畫面 [B1]");
+
+// 視覺設計：DESIGN.md 是數值的唯一來源，app.css 要一致；戶外看得清楚靠對比，所以每組顏色都量
+section("設計（DESIGN.md）");
+{
+  const css = read("docs/css/app.css");
+  const report = lint(read("DESIGN.md"));
+  for (const f of report.findings) {
+    if (f.severity === "error" || f.rule === "contrast-ratio") fail(`DESIGN.md ${f.path || ""}：${f.message}`);
+    else if (f.severity === "warning") warn(`DESIGN.md ${f.path || ""}：${f.message}`);
+  }
+  // DESIGN.md 的數值 ↔ app.css 的 :root 變數（名稱：顏色同名，字級 --t-*，圓角 --r-*，尺寸 --*）
+  const root = Object.fromEntries([...css.slice(0, css.indexOf("}")).matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  const ds = report.designSystem;
+  const expect = [];
+  for (const [k, v] of ds.colors) if (k !== "primary") expect.push([k, v.hex]);
+  for (const [k, v] of ds.typography) if (k.startsWith("t-")) expect.push([k, v.fontSize && `${v.fontSize.value}${v.fontSize.unit}`]);
+  for (const [k, v] of ds.rounded) expect.push([`r-${k}`, `${v.value}${v.unit}`]);
+  for (const [k, v] of ds.spacing) expect.push([k, `${v.value}${v.unit}`]);
+  const norm = (x) => String(x || "").toLowerCase().replace(/^0\./, ".");
+  const drift = expect.filter(([k, v]) => norm(root[k]) !== norm(v)).map(([k, v]) => `--${k}：DESIGN.md 是 ${v}，app.css 是 ${root[k] ?? "（沒有）"}`);
+  const known = new Set(expect.map(([k]) => k));
+  const extra = Object.entries(root).filter(([k, v]) => /^#[0-9a-f]{3,8}$/i.test(v) && !known.has(k)).map(([k]) => `--${k} 在 app.css 有，DESIGN.md 沒有`);
+  [...drift, ...extra].length ? [...drift, ...extra].forEach(fail) : ok(`${expect.length} 個顏色、字級、圓角、尺寸和 app.css 一致`);
+  // 不是文字的元件也要看得到：WCAG 1.4.11 要 ≥3:1
+  const c = Object.fromEntries([...ds.colors].map(([k, v]) => [k, v.hex]));
+  const ui = [["輸入框外框", c["line-strong"], c.paper], ["焦點框（白底）", c.navy, c.paper], ["焦點框（上方列）", c.amber, c.navy]];
+  const weak = ui.filter(([, a, b]) => ratio(a, b) < 3);
+  weak.length ? weak.forEach(([n, a, b]) => fail(`${n} ${a} 對 ${b} 只有 ${ratio(a, b).toFixed(2)}:1，要 ≥3`)) : ok("外框與焦點框對比都 ≥3:1");
+  // 類別顏色：白色圖示在標誌上 ≥3:1；當文字用（ink，沒有就用 color）≥4.5:1
+  const bad = [];
+  for (const layer of Object.values(w.LAYERS)) for (const cat of layer.categories) {
+    if (ratio("#FFFFFF", cat.color) < 3) bad.push(`${cat.label} 的標誌色 ${cat.color} 上放白色圖示只有 ${ratio("#FFFFFF", cat.color).toFixed(2)}:1，要 ≥3`);
+    const ink = cat.ink || cat.color;
+    if (ratio(ink, "#FFFFFF") < 4.5) bad.push(`${cat.label} 當文字的顏色 ${ink} 在白底只有 ${ratio(ink, "#FFFFFF").toFixed(2)}:1，要 ≥4.5（用 node scripts/palette.mjs ${cat.color} 產生 ink）`);
+  }
+  bad.length ? bad.forEach(fail) : ok("每個類別的標誌色和文字色對比都夠");
+  // 從各設計技能的檢查表挑出能自動擋的
+  const lines = css.split("\n");
+  const rules = [
+    [/font-size:\s*(\d+(?:\.\d+)?)px/, (m) => +m[1] < 12, "字太小：最小 12px（戶外、舊手機）"],
+    [/border-(?:left|right):\s*\d+px\s+solid/, () => true, "單邊粗色條：改用整圈細框或淡色底（DESIGN.md Shapes）"],
+    [/letter-spacing:\s*-?\d+(?:\.\d+)?px/, () => true, "字距用 px：改用 em"],
+    [/line-height:\s*\d+(?:\.\d+)?(?:px|rem)/, () => true, "行高要用不帶單位的數字"],
+  ];
+  const hits = [];
+  lines.forEach((line, i) => { for (const [re, bad, why] of rules) { const m = line.match(re); if (m && bad(m)) hits.push(`app.css:${i + 1} ${why}`); } });
+  if (/user-scalable=no|maximum-scale/.test(read("docs/index.html"))) hits.push("index.html 禁止縮放：視力不好的人無法放大");
+  hits.length ? hits.forEach(fail) : ok("沒有太小的字、單邊色條、px 字距行高，也沒有禁止縮放");
+}
 
 // 6. 原生專案與網頁的設定一致
 section("App 設定");

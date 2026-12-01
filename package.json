@@ -14,7 +14,8 @@
     "ios": "npm run sync && cap open ios",
     "release:android": "npm test && node scripts/release-check.mjs && cap sync android && cap open android",
     "release:ios": "npm test && node scripts/release-check.mjs && cap sync ios && cap open ios",
-    "assets": "capacitor-assets generate --ios --android --iconBackgroundColor \"#1B2A41\" --iconBackgroundColorDark \"#1B2A41\" --splashBackgroundColor \"#1B2A41\" --splashBackgroundColorDark \"#1B2A41\""
+    "assets": "capacitor-assets generate --ios --android --iconBackgroundColor \"#1B2A41\" --iconBackgroundColorDark \"#1B2A41\" --splashBackgroundColor \"#1B2A41\" --splashBackgroundColorDark \"#1B2A41\"",
+    "shots": "node scripts/shots.mjs shots"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",
@@ -28,8 +29,10 @@
     "@capacitor/splash-screen": "^8.0.2"
   },
   "devDependencies": {
+    "@adobe/leonardo-contrast-colors": "^1.1.0",
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^8.6.2",
+    "@google/design.md": "^0.4.0",
     "@playwright/test": "^1.65.1",
     "http-server": "^14.1.1"
   }
