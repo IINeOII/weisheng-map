@@ -10,7 +10,10 @@ import path from "node:path";
 import { importGov, report, addrKey } from "../scripts/import-gov.mjs";
 import { DATASETS } from "../scripts/gov-datasets.mjs";
 import { twd97ToWgs84, decode, cleanAddress } from "../scripts/gov-lib.mjs";
-import { buildTiles, cellKey } from "../scripts/build-tiles.mjs";
+import { buildTiles } from "../scripts/build-tiles.mjs";
+import { loadBrowserScripts } from "../scripts/lib.mjs";
+
+const { cellKey } = loadBrowserScripts("docs/js/place-format.js").PlaceFormat;
 
 const FIX = "tests/fixtures/gov";
 const run = (opts = {}) => importGov({ offline: FIX, lookupFile: `${FIX}/osm-lookup.ndjson`, manualFile: `${FIX}/coords.csv`, partnersFile: null, ...opts });

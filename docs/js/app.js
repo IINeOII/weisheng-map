@@ -6,6 +6,8 @@
   const $ = (s, r = document) => r.querySelector(s);
   const ic = window.icon;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // 類別顏色：--c 是標誌底色，--c-ink 是當文字用的顏色（categories.js 的 ink，對比不夠時才有）
+  const catStyle = (c) => `--c:${c.color};--c-ink:${c.ink || c.color}`;
   const hydrateIcons = (root = document) => root.querySelectorAll("[data-icon]").forEach((el) => {
     if (!el.firstElementChild) el.innerHTML = ic(el.dataset.icon, +(el.dataset.size || 22));
   });
@@ -15,7 +17,7 @@
   const state = {
     layer: "free",
     active: {},
-    places: { free: new Map(), cheap: new Map() },
+    places: Object.fromEntries(Object.keys(LAYERS).map((id) => [id, new Map()])),
     userPos: null,
     selected: null,
     chains: null,
@@ -41,7 +43,7 @@
   if (window.Native.isApp && !CFG.appTileUrl) console.warn("[維生地圖] 尚未設定 appTileUrl：上架前請改用有金鑰的圖磚服務");
   L.tileLayer(useAppTiles ? CFG.appTileUrl : CFG.tileUrl, { maxZoom: 19, attribution: useAppTiles ? CFG.appTileAttribution : CFG.tileAttribution }).addTo(map);
   const clusterOpts = { showCoverageOnHover: false, maxClusterRadius: 46, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 18 };
-  const groups = { free: L.markerClusterGroup(clusterOpts), cheap: L.markerClusterGroup(clusterOpts) };
+  const groups = Object.fromEntries(Object.keys(LAYERS).map((id) => [id, L.markerClusterGroup(clusterOpts)]));
   const markers = new Map();
   let meMarker = null;
 
@@ -51,7 +53,7 @@
     const c = cat(p);
     return L.divIcon({
       className: "",
-      html: `<div class="sign-pin${p.sponsored ? " sponsored" : ""}${selected ? " selected" : ""}" style="--c:${c.color}"><div class="plate">${ic(c.icon, 18)}</div></div>`,
+      html: `<div class="sign-pin${p.sponsored ? " sponsored" : ""}${selected ? " selected" : ""}" style="${catStyle(c)}"><div class="plate">${ic(c.icon, 18)}</div></div>`,
       iconSize: [34, 40], iconAnchor: [17, 40],
     });
   }
@@ -68,11 +70,6 @@
   }
   const walkMin = (m) => Math.max(1, Math.round(m / 80)); // 步行約每分鐘 80 公尺
   function distHtml(m) { const d = distParts(m); return `${d.n}<small>${d.u}</small>`; }
-  function daysSince(s) {
-    if (!s) return null;
-    const d = new Date(s);
-    return isNaN(d) ? null : Math.floor((Date.now() - d.getTime()) / 86400000);
-  }
   const refPoint = () => state.userPos || map.getCenter();
 
   // 提示訊息。key 代表「誰顯示的」：收起時只收自己那則，不會把別人剛顯示的提示（例如「只顯示食物」）一起收掉
@@ -173,7 +170,7 @@
     for (const c of LAYERS[state.layer].categories) {
       const btn = document.createElement("button");
       btn.className = "chip";
-      btn.style.setProperty("--c", c.color);
+      btn.style.cssText = catStyle(c);
       btn.setAttribute("aria-pressed", state.active[state.layer].has(c.id));
       btn.innerHTML = `<span class="badge-ic">${ic(c.icon, 17)}</span>${esc(c.label)}<span class="n">${counts[c.id] || 0}</span>`;
       btn.onclick = () => {
@@ -219,7 +216,7 @@
     const { p, d } = nearest;
     const c = cat(p);
     el.innerHTML = `
-      <button class="signboard" style="--c:${c.color}" aria-label="查看 ${esc(p.name || c.label)}">
+      <button class="signboard" style="${catStyle(c)}" aria-label="查看 ${esc(p.name || c.label)}">
         <span class="band"></span>
         <span class="what"><span class="kind">${ic(c.icon, 15)}${state.userPos ? "離你最近的" : "畫面中央最近的"}${esc(c.label)}</span>
           <span class="name">${esc(p.name || c.label)}</span></span>
@@ -265,13 +262,13 @@
       const c = cat(p);
       const sub = !p.name ? "沒有標示名稱" : p.item ? `${esc(p.item)}${p.priceTwd != null ? ` <span class="price">$${esc(p.priceTwd)}</span>` : ""}` : esc(p.opening || p.address || c.label);
       const li = document.createElement("li");
-      li.innerHTML = `<button class="row" style="--c:${c.color}">
+      li.innerHTML = `<button class="row" style="${catStyle(c)}">
         <span class="ic${p.sponsored ? " sp" : ""}">${ic(c.icon, 20)}</span>
         <span style="min-width:0"><div class="nm">${esc(p.name || c.label)}${p.sponsored ? '<span class="tag-sp">贊助</span>' : ""}</div><div class="sub">${sub}</div></span>
         <span class="d">${distHtml(d)}</span></button>`;
       li.firstElementChild.onclick = () => showDetail(p);
       ol.appendChild(li);
-      if (i === 4 && LAYERS[state.layer].ads) insertAd(ol); // 廣告只會插在平價圖層清單
+      if (i === 4 && adsAllowed()) insertAd(ol);
     });
   }
 
@@ -298,16 +295,17 @@
     if (p.phone) facts.push(["phone", `<a href="tel:${esc(p.phone)}">${esc(p.phone)}</a>`]);
     if (p.description) facts.push(["pencil", esc(p.description)]);
 
+    // 確認日期：自有資料和合作團體用同一個標準，太舊就提醒可能已變動（天數見 place-format.js）
     let fresh = "";
-    const age = daysSince(p.lastVerified);
-    if (p.source === "own" && age != null) {
-      fresh = age > 60 ? `<p class="note stale">${age} 天前確認過，可能已經變動，出發前最好先問一下</p>` : `<p class="note">${age === 0 ? "今天" : age + " 天前"}確認過</p>`;
+    const age = window.PlaceFormat.ageDays(p.lastVerified);
+    const stale = window.PlaceFormat.isStale(age) ? " stale" : "";
+    const checked = age == null ? "" : stale ? `${age} 天前確認過，可能已經變動，出發前最好先問一下` : `${age === 0 ? "今天" : age + " 天前"}確認過`;
+    if (p.source === "own" && checked) {
+      fresh = `<p class="note${stale}">${checked}</p>`;
     } else if (p.source === "osm") {
       fresh = `<p class="note">資料來自 OpenStreetMap 社群</p>`;
     } else if (p.source === "partner") {
-      // 合作團體提供：寫出團體名稱和確認日期；超過 60 天就提醒可能已變動（和自有資料同一個標準）
-      const when = age == null ? "" : age > 60 ? `，${age} 天前確認過，可能已經變動，出發前最好先問一下` : `，${age === 0 ? "今天" : age + " 天前"}確認過`;
-      fresh = `<p class="note${age > 60 ? " stale" : ""}" data-source="partner">由${esc(p.partner)}提供${when}</p>`;
+      fresh = `<p class="note${stale}" data-source="partner">由${esc(p.partner)}提供${checked ? "，" + checked : ""}</p>`;
     } else if (p.source === "gov") {
       const names = (p.sources || []).map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join("、");
       fresh = `<p class="note" data-source="gov">資料來自政府開放資料${names ? `：${names}` : ""}。內容以機關公告為準，出發前最好先打電話確認。</p>`;
@@ -325,7 +323,7 @@
 
     const el = $("#detail");
     el.innerHTML = `
-      <div class="d-top" style="--c:${c.color}">
+      <div class="d-top" style="${catStyle(c)}">
         <span class="ic${p.sponsored ? " sp" : ""}">${ic(c.icon, 26)}</span>
         <div><div class="kind">${p.name ? esc(c.label) : "沒有標示名稱"}${p.sponsored ? '<span class="tag-sp">贊助</span>' : ""}</div>
         <h2>${esc(p.name || c.label)}</h2></div>
@@ -380,9 +378,10 @@
     }
   }
 
+  // 能不能放廣告只在這裡決定：免費資源圖層永遠沒有（categories.js 的 ads）；
+  // App 內不能直接放 AdSense，需改接 AdMob（CONSTRAINTS.md C3）；沒設定版位也不放
+  const adsAllowed = () => LAYERS[state.layer].ads && !window.Native.isApp && !!(CFG.adsenseClient && CFG.adsenseSlot);
   function insertAd(ol) {
-    if (!CFG.adsenseClient || !CFG.adsenseSlot) return;
-    if (window.Native.isApp) return; // App 內不能直接放 AdSense，需改接 AdMob（見 README）
     ensureAdsScript();
     const li = document.createElement("li");
     li.className = "ad";
@@ -452,7 +451,6 @@
     state.layer = id;
     document.body.dataset.layer = id;
     document.querySelectorAll(".switch button").forEach((b) => b.setAttribute("aria-selected", b.dataset.layer === id));
-    $('meta[name="theme-color"]').content = "#1B2A41";
     map.addLayer(groups[id]);
     if (!fromHash && location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
     track("layer_switch", { layer: id });
@@ -460,10 +458,12 @@
     scheduleLoad();
   }
   document.querySelectorAll(".switch button").forEach((b) => (b.onclick = () => setLayer(b.dataset.layer)));
+  // 網址可以直接打開的對話框（例如分享 …#partner 給店家）；回報、意見回饋要先選點或帶資料，不能從網址開
+  const LINKABLE_MODALS = ["support", "partner", "about"];
   window.addEventListener("hashchange", () => {
     const h = location.hash.slice(1);
     if (LAYERS[h]) setLayer(h, true);
-    else if (["support", "partner", "about"].includes(h)) openModal(h);
+    else if (LINKABLE_MODALS.includes(h)) openModal(h);
   });
   map.on("moveend", () => { scheduleLoad(); renderChips(); renderSheet(); });
 
@@ -735,7 +735,7 @@
     const h = location.hash.slice(1);
     map.addLayer(groups.free);
     if (LAYERS[h] && h !== "free") setLayer(h, true);
-    else { renderMarkers(); loadVisible(); if (["support", "partner", "about"].includes(h)) openModal(h); }
+    else { renderMarkers(); loadVisible(); if (LINKABLE_MODALS.includes(h)) openModal(h); }
     loadOwn();
     window.Native.ready();
   })();

@@ -327,3 +327,55 @@ test("合作團體提供的地點：寫出團體與確認日期，超過 60 天�
   await expect(about.getByRole("link", { name: "測試協會" })).toHaveAttribute("href", "https://example.org");
   await expect(about).toContainText("第二測試團體");
 });
+
+test("網址 #partner、#about 直接打開對應的對話框（分享給店家的連結）；#report 不行（要先選點）", async ({ page }) => {
+  await mockNetwork(page);
+  await openApp(page, "#partner");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.locator("#modalTitle")).toHaveText("店家與企業合作");
+  await page.locator("#modalClose").click();
+  await page.evaluate(() => (location.hash = "#about"));
+  await expect(page.locator("#modalTitle")).toHaveText("關於維生地圖");
+  await page.locator("#modalClose").click();
+  await openApp(page, "#report");
+  await expect(page.locator("#peek button").first()).toBeVisible(); // 前提：已經啟動完成
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("三種來源（OSM、政府與合作團體、自有資料）讀進來都是同一個地點形狀，畫面不會因缺欄位顯示 undefined", async ({ page }) => {
+  await mockNetwork(page, { gov: true });
+  await openApp(page);
+  await expect.poll(() => app(page, "[...window.__app.state.places.free.values()].some((p) => p.source === 'own')")).toBe(true);
+  const sources = await app(page, `(() => {
+    const need = { id: "string", source: "string", layer: "string", category: "string", name: "string", lat: "number", lng: "number",
+      address: "string", opening: "string", phone: "string", website: "string" };
+    const seen = {}, bad = [];
+    for (const layer of Object.values(window.__app.state.places)) for (const p of layer.values()) {
+      seen[p.source] = true;
+      for (const [k, t] of Object.entries(need)) if (typeof p[k] !== t) bad.push(p.id + "." + k);
+    }
+    return { seen: Object.keys(seen).sort(), bad };
+  })()`);
+  expect(sources.seen).toEqual(["gov", "osm", "own", "partner"]); // 前提：四種都有載到
+  expect(sources.bad).toEqual([]);
+});
+
+// 可點的東西要夠大：手指粗、舊手機、可能邊走邊按（DESIGN.md Do's and Don'ts；WCAG 2.5.8 建議 44px）
+test("[設計] 每個按鈕至少 44×44px；類別按鈕 40px 高但可點範圍延伸到上下；拉把整個面板寬", async ({ page }) => {
+  await mockNetwork(page, { gov: true });
+  await openApp(page);
+  const small = async () => page.evaluate(() => [...document.querySelectorAll("button, [role=tab], select, input:not([type=radio])")]
+    .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden")
+    .map((e) => { const r = e.getBoundingClientRect(); return { id: e.id, chip: e.closest("#chips") ? 1 : 0, label: (e.getAttribute("aria-label") || e.textContent).trim().slice(0, 10), w: Math.round(r.width), h: Math.round(r.height) }; })
+    .filter((x) => x.w > 0 && (x.chip ? x.h < 40 : x.id === "grab" ? x.h < 30 : x.w < 44 || x.h < 44)));
+  expect(await small()).toEqual([]);
+  // 類別按鈕的可點範圍：按鈕上緣再往上 4px 點下去，還是點到同一個按鈕
+  const chip = page.locator("#chips button").first();
+  const box = await chip.boundingBox();
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("button")?.textContent, [box.x + box.width / 2, box.y - 4])).toBe(await chip.textContent());
+  await page.locator("#grab").click();
+  await page.locator("#plist button").first().click();
+  expect(await small()).toEqual([]);
+  await page.evaluate(() => window.__app.openModal("report"));
+  expect(await small()).toEqual([]);
+});

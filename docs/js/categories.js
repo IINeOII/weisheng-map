@@ -4,6 +4,9 @@
  *   - 建置資料時（scripts/build-tiles.mjs）用它從台灣全島資料中挑出地點
  *   - 覆蓋率報告也用同一套判斷，所以數字和 App 顯示的一致
  * 同一圖層內依陣列順序判斷，先符合先贏。
+ * 沒有 match 的類別不從公開資料來，只來自自有資料（群眾回報、贊助）；覆蓋率報告會顯示「只靠回報」。
+ * color：標誌底色（白色圖示在上面要 ≥3:1）；ink：當文字用的顏色，color 在白底不到 4.5:1 時才需要（npm run check 會量，
+ *   產生方式：node scripts/palette.mjs 色碼）。見 DESIGN.md「顏色」。
  */
 (function () {
   const has = (t, k, re) => t[k] !== undefined && (re ? re.test(t[k]) : true);
@@ -29,11 +32,11 @@
       exclude: (t) => closed(t) || sensitive(t),
       categories: [
         {
-          id: "food", label: "食物", icon: "soup", color: "#E4572E",
+          id: "food", label: "食物", icon: "soup", color: "#E4572E", ink: "#CA3E0E",
           match: (t) => has(t, "social_facility", /^(food_bank|soup_kitchen)$/) || t.amenity === "food_sharing",
         },
         {
-          id: "water", label: "飲水", icon: "droplet", color: "#1C7ED6",
+          id: "water", label: "飲水", icon: "droplet", color: "#1C7ED6", ink: "#0071C8",
           match: (t) => (t.amenity === "drinking_water" && t.drinking_water !== "no") || t["drinking_water:refill"] === "yes",
         },
         {
@@ -45,7 +48,7 @@
           match: (t) => t.social_facility === "shelter" || (t.amenity === "social_facility" && has(t, "social_facility:for", /homeless/)),
         },
         {
-          id: "hygiene", label: "盥洗廁所", icon: "shower-head", color: "#0C8599",
+          id: "hygiene", label: "盥洗廁所", icon: "shower-head", color: "#0C8599", ink: "#007A8E",
           match: (t) => t.amenity === "shower" || t.amenity === "toilets",
         },
         {
@@ -67,14 +70,14 @@
       categories: [
         {
           id: "sponsored", label: "贊助優惠", icon: "star", color: "#1B2A41",
-          match: () => false, // 只來自後端（店家付費刊登，一律標示「贊助」）
+          // 只來自後端（店家付費刊登，一律標示「贊助」）
         },
         {
-          id: "meal", label: "平價餐食", icon: "utensils", color: "#E4572E",
-          match: () => false, // 群眾回報、人工整理
+          id: "meal", label: "平價餐食", icon: "utensils", color: "#E4572E", ink: "#CA3E0E",
+          // 群眾回報、人工整理
         },
         {
-          id: "rescue", label: "惜食折扣", icon: "badge-percent", color: "#2B8A3E",
+          id: "rescue", label: "惜食折扣", icon: "badge-percent", color: "#2B8A3E", ink: "#1E8034",
           match: (t) =>
             (t.shop === "convenience" && (CHAIN_RE.test(t.brand || "") || CHAIN_RE.test(t.name || ""))) ||
             (t.shop === "supermarket" && /全聯/.test(t.name || t.brand || "")),
@@ -92,7 +95,7 @@
     const layer = window.LAYERS[layerId];
     if (layer.exclude && layer.exclude(tags)) return null;
     for (const c of layer.categories) {
-      if (c.match(tags)) return c.id;
+      if (c.match && c.match(tags)) return c.id;
     }
     return null;
   };
