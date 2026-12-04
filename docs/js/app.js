@@ -1,4 +1,4 @@
-/* 維生地圖 — 主程式 */
+/* 呷飽沒 — 主程式 */
 (function () {
   "use strict";
   const CFG = window.APP_CONFIG;
@@ -38,7 +38,7 @@
   // ── 地圖 ──
   const map = L.map("map", { zoomControl: false, attributionControl: true }).setView(CFG.defaultCenter, CFG.defaultZoom);
   const useAppTiles = window.Native.isApp && CFG.appTileUrl;
-  if (window.Native.isApp && !CFG.appTileUrl) console.warn("[維生地圖] 尚未設定 appTileUrl：上架前請改用有金鑰的圖磚服務");
+  if (window.Native.isApp && !CFG.appTileUrl) console.warn("[呷飽沒] 尚未設定 appTileUrl：上架前請改用有金鑰的圖磚服務");
   L.tileLayer(useAppTiles ? CFG.appTileUrl : CFG.tileUrl, { maxZoom: 19, attribution: useAppTiles ? CFG.appTileAttribution : CFG.tileAttribution }).addTo(map);
   const clusterOpts = { showCoverageOnHover: false, maxClusterRadius: 46, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 18 };
   const groups = { free: L.markerClusterGroup(clusterOpts), cheap: L.markerClusterGroup(clusterOpts) };
@@ -533,7 +533,7 @@
     const links = window.Native.isApp ? [] : (CFG.supportLinks || []).filter((l) => l.url);
     const app = window.Native.isApp;
     return `<h2 id="modalTitle">讓這張地圖一直免費</h2>
-      <p class="lede">維生地圖不用註冊、不收費。${app ? "營運成本每月公開在這裡。" : "你的支持用來付伺服器和地圖服務，也讓我們能派人實地確認資料。"}</p>
+      <p class="lede">呷飽沒不用註冊、不收費。${app ? "營運成本每月公開在這裡。" : "你的支持用來付伺服器和地圖服務，也讓我們能派人實地確認資料。"}</p>
       <div class="pledge"><span class="ic">${ic("heart", 22)}</span>
         <p><b>免費資源地圖永遠不放廣告。</b>廣告和店家刊登只出現在「平價好物」，而且一定會標示「贊助」。</p></div>
       <h3>${esc(t.month || "")} 營運狀況</h3>
@@ -579,7 +579,7 @@
   }
 
   function aboutView() {
-    return `<h2 id="modalTitle">關於維生地圖</h2>
+    return `<h2 id="modalTitle">關於呷飽沒</h2>
       <p class="lede">幫手頭緊的人找到附近的免費食物、飲水、充電、盥洗、住所和就業資源，也幫每個想省錢的人找到划算的餐食和住宿。</p>
       <h3>怎麼用</h3>
       <ul><li>上方切換「免費資源」和「平價好物」兩張地圖</li><li>點類別可以開關，長按只看那一類</li><li>按定位鈕，下方會顯示離你最近的地點和走路時間</li></ul>

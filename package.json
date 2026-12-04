@@ -2,7 +2,7 @@
   "name": "weisheng-map",
   "version": "1.0.0",
   "private": true,
-  "description": "維生地圖：免費資源與平價好物地圖（網頁＋Android＋iOS）",
+  "description": "Ate Yet 呷飽沒：免費資源與平價好物地圖（網頁＋Android＋iOS）",
   "scripts": {
     "serve": "http-server docs -p 8080 -c-1",
     "check": "node scripts/check.mjs",

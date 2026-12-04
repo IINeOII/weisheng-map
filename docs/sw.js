@@ -1,5 +1,5 @@
 /* 離線快取：App 本體先存起來，沒網路也能打開並看到上次載入的地點（地點快取在 localStorage） */
-const VERSION = "v5";
+const VERSION = "v6";
 const SHELL = [
   "./", "index.html", "css/app.css",
   "js/config.js", "js/native.js", "js/icons.js", "js/categories.js", "js/sources.js", "js/machines.js", "js/app.js",

@@ -3,7 +3,7 @@
  * 上線前只需要改這個檔案。沒填的功能會自動關閉，App 仍可運作。
  */
 window.APP_CONFIG = {
-  appName: "維生地圖",
+  appName: "呷飽沒",
 
   // 預設地圖中心（台北車站）與縮放
   defaultCenter: [25.0478, 121.5170],
