@@ -15,7 +15,7 @@ const ri = args.indexOf("--runs");
 const runs = ri >= 0 ? +args.splice(ri, 2)[1] : 3;
 const si = args.indexOf("--shot");
 const shot = si >= 0 ? args.splice(si, 2)[1] : null;
-const url = args[0] || "https://iineoii.github.io/weisheng-map/";
+const url = args[0] || "https://iineoii.github.io/ate-yet/";
 
 // Lighthouse 的「慢速 4G」設定，與 4 倍 CPU 減速（約等於中低階手機）
 const NET = { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 };

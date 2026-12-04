@@ -12,7 +12,7 @@
 2. 讀倉庫裡的 `CLAUDE.md`（規則）、`CONSTRAINTS.md`（外部限制）、`STATE_MACHINES.md`（畫面狀態）、這份 `SOP.md`。
 3. 取得程式碼並確認基準是綠的：
    ```
-   git clone --depth 1 https://github.com/IINeOII/weisheng-map
+   git clone --depth 1 https://github.com/IINeOII/ate-yet
    npm ci
    npm test
    ```
@@ -71,9 +71,9 @@
 ## SOP-5 交付
 
 1. 從 main 開分支（不要直接推 main），提交訊息寫「解決了什麼」。
-2. 推上去、開 PR（只能用 REST API：`gh api repos/IINeOII/weisheng-map/pulls -f title=… -f head=… -f base=main -f body=…`）。
+2. 推上去、開 PR（只能用 REST API：`gh api repos/IINeOII/ate-yet/pulls -f title=… -f head=… -f base=main -f body=…`）。
 3. 等 CI：Linux 測試、Windows 檢查、真實資料建置都綠。看真實資料建置的 Summary。
-4. 合併（`gh api -X PUT repos/IINeOII/weisheng-map/pulls/編號/merge -f merge_method=squash`），等「發佈網頁版」綠燈。
+4. 合併（`gh api -X PUT repos/IINeOII/ate-yet/pulls/編號/merge -f merge_method=squash`），等「發佈網頁版」綠燈。
 5. 更新文件：
    - 倉庫：`CLAUDE.md` 覆盤表（新的 B#／R#）、`CONSTRAINTS.md`、`STATE_MACHINES.md`、這份 SOP（流程有變時）
    - claude.ai 專案文件 `覆盤與方向調整.md`：最上面的「新對話接手」改成現在的狀態和下一步

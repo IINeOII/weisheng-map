@@ -27,7 +27,7 @@ window.APP_CONFIG = {
   // 地點資料（由 GitHub Actions 每週從 OpenStreetMap 台灣資料檔產生，見 scripts/build-tiles.mjs）
   // 先找同一個網站底下的 data/osm；找不到（例如本機預覽、App）就改用已發佈的網站
   dataUrl: "data/osm",
-  dataFallbackUrl: "https://iineoii.github.io/weisheng-map/data/osm",
+  dataFallbackUrl: "https://iineoii.github.io/ate-yet/data/osm",
   // 已下載的地點在手機上保留多久（毫秒）；資料每週更新一次
   cacheTtlMs: 3 * 24 * 60 * 60 * 1000,
 

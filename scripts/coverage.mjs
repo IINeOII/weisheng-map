@@ -25,7 +25,7 @@ async function load(rel) {
   const f = `${localDir}/${rel}`;
   if (fs.existsSync(f)) return JSON.parse(fs.readFileSync(f, "utf8"));
   const url = `${W.APP_CONFIG.dataFallbackUrl}/${rel}`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(30_000), headers: { "User-Agent": "WeishengMap-coverage/1.0" } });
+  const res = await fetch(url, { signal: AbortSignal.timeout(30_000), headers: { "User-Agent": "AteYet-coverage/1.0" } });
   if (!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
   return res.json();
 }

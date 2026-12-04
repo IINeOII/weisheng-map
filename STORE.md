@@ -14,7 +14,7 @@
 | Google Play 類別 | 地圖和導航 |
 | App Store 主類別／次類別 | 導航／生活風格 |
 | 價格 | 免費，沒有 App 內購買 |
-| 隱私權政策網址 | ★ `https://你的帳號.github.io/weisheng-map/privacy.html` |
+| 隱私權政策網址 | ★ `https://你的帳號.github.io/ate-yet/privacy.html` |
 | 支援網址 | ★ 你的 GitHub Pages 網址或聯絡表單 |
 | iOS 關鍵字（100 字元內） | 免費,食物銀行,飲水機,充電,庇護所,無家者,社福,待用餐,惜食,平價,便宜,省錢,青年旅館,地圖 |
 

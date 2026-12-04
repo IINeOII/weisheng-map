@@ -17,5 +17,5 @@ jobs:
       - name: 三種底圖
         run: |
           for m in osm ofm nlsc; do
-            node scripts/measure-load.mjs "https://iineoii.github.io/weisheng-map/lab/basemap.html?map=$m&z=17" --runs 3
+            node scripts/measure-load.mjs "https://iineoii.github.io/ate-yet/lab/basemap.html?map=$m&z=17" --runs 3
           done

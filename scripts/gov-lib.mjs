@@ -1,7 +1,7 @@
 // 政府開放資料共用工具：取得資料集描述、下載、判斷編碼、解析 CSV／JSON、座標轉換。
 // 只用 Node 內建功能，Windows 也能跑。
 
-const UA = "weisheng-map/1.0 (+https://github.com/IINeOII/weisheng-map)";
+const UA = "ate-yet/1.0 (+https://github.com/IINeOII/ate-yet)";
 const TIMEOUT = 60_000;
 
 async function get(url) {
