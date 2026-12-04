@@ -3,7 +3,7 @@
   "appName": "呷飽沒",
   "webDir": "docs",
   "backgroundColor": "#1B2A41",
-  "appendUserAgent": "WeishengMap/1.0 (+https://github.com/YOUR_ACCOUNT/weisheng-map)",
+  "appendUserAgent": "AteYet/1.0 (+https://github.com/YOUR_ACCOUNT/ate-yet)",
   "android": {
     "allowMixedContent": false
   },

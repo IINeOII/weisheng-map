@@ -105,13 +105,13 @@ node scripts/coverage.mjs 萬華     # 也可以換成 台北、新北、台中�
 
 ```bat
 cd %USERPROFILE%\Documents
-git clone https://github.com/IINeOII/weisheng-map.git
-cd weisheng-map
+git clone https://github.com/IINeOII/ate-yet.git
+cd ate-yet
 npm install
 npm run serve
 ```
 
-最後一行執行後，打開 http://localhost:8080 就能在本機預覽。之後每次都要先 `cd` 進 `weisheng-map` 資料夾，再執行 npm 指令。
+最後一行執行後，打開 http://localhost:8080 就能在本機預覽。之後每次都要先 `cd` 進 `ate-yet` 資料夾，再執行 npm 指令。
 
 ## 第 1 步：網頁版上線
 
@@ -124,7 +124,7 @@ npm run serve
 > - 升級 GitHub Pro
 > - 改用 Cloudflare Pages 或 Netlify，這兩個都能免費從私人倉庫發佈。發佈資料夾設為 `docs`，建置指令留空
 
-網址會是 `https://你的帳號.github.io/weisheng-map/`，隱私權政策在 `…/privacy.html`。
+網址會是 `https://你的帳號.github.io/ate-yet/`，隱私權政策在 `…/privacy.html`。
 
 本機預覽：`npm install` 之後執行 `npm run serve`，打開 http://localhost:8080
 
