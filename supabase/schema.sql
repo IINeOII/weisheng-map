@@ -1,4 +1,4 @@
--- 維生地圖：群眾回報 / 人工整理 / 贊助店家 資料表
+-- 呷飽沒：群眾回報 / 人工整理 / 贊助店家 資料表
 -- 在 Supabase 專案的 SQL Editor 貼上執行一次即可
 
 create table if not exists public.places (
